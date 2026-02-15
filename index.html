@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PES Discord Ligi</title>
+
+<style>
+body{background:#111;color:white;text-align:center;font-family:Arial}
+h1{color:cyan}
+.owner-tag{
+font-size:20px;
+font-weight:bold;
+background: linear-gradient(90deg, red, orange);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+margin-bottom:10px;
+display:inline-block;
+}
+.btn{
+margin:8px;
+padding:10px 20px;
+background:cyan;
+color:black;
+border:none;
+border-radius:8px;
+cursor:pointer;
+text-decoration:none;
+display:inline-block;
+}
+table{
+margin:20px auto;
+border-collapse:collapse;
+width:90%;
+}
+th,td{
+border:1px solid cyan;
+padding:6px;
+}
+.hidden{display:none}
+.fikstur-table{margin:10px auto;border:1px solid cyan;border-collapse:collapse;width:70%;}
+.fikstur-table th,.fikstur-table td{border:1px solid cyan;padding:6px;}
+footer{margin-top:40px;padding:20px;background:#0a0a0a}
+</style>
+</head>
+<body>
+
+<h1>🏆 PES DISCORD LİGİ</h1>
+<div class="owner-tag">OWNER: ALPHA</div>
+
+<div id="anasayfa">
+<h2>Takımını seç, maçını yap</h2>
+<a href="https://discord.gg/pesligi" target="_blank" class="btn">
+Discord'a Katıl ➡️
+</a>
+<br><br>
+
+<a href="?lig=superlig" target="_blank" class="btn">Süper Lig</a>
+<a href="?lig=seriea" target="_blank" class="btn">Serie A</a>
+<a href="?lig=laliga" target="_blank" class="btn">LaLiga</a>
+<a href="?lig=ucl" target="_blank" class="btn">UCL</a>
+<a href="?lig=uel" target="_blank" class="btn">UEL</a>
+</div>
+
+<div id="ligAlan" class="hidden">
+<h2 id="ligBaslik"></h2>
+
+<h3 id="haftaBaslik">Hafta 1</h3>
+<button class="btn" id="fiksturBtn">Fikstürü Göster</button>
+<button class="btn" id="puanBtn">Puan Durumunu Göster</button>
+
+<div id="fikstur" class="hidden"></div>
+
+<h3>Puan Durumu</h3>
+<table id="puanTabloContainer">
+<thead>
+<tr>
+<th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th>
+<th>AG</th><th>YG</th><th>AV</th><th>P</th>
+</tr>
+</thead>
+<tbody id="puanTablo"></tbody>
+</table>
+</div>
+
+<footer>© 2026 PES Discord Ligi</footer>
+
+<script>
+// Lig verileri
+const ligler={
+superlig:["AlanyaSpor","AntalyaSpor","Başakşehir","Beşiktaş","EyüpSpor","Fatih Karagümrük","Fenerbahçe","Galatasaray SK","GaziAntep","Gençlerbirliği","Göztepe","KayseriSpor","Kasımpaşa","Kocaelispor","KonyaSpor","RizeSpor","SamsunSpor","Trabzonspor"],
+seriea:["Atalanta","Bologna","Cagliari","Como","Cremonese","Fiorentina","Genoa","Hellas Verona","Lazio","Lecce","Parma","Pisa","Roma","Sassuolo","Torino","Udinese"],
+laliga:["A. Bilbao","Alaves","Celta Vigo","Elche","Espanyol","Getafe","Girona","Las Palmas","Levante","Mallorca","Osasuna","Real Betis","Real Oviedo","Real Sociedad","Sevilla","Valencia","Vallecano","Villarreal"],
+ucl:[],
+uel:[]
+};
+
+// Aktif hafta
+let aktifHafta = 0;
+
+// Sıfır puanlı tablolar
+const macSonuclari = {
+superlig: {0: []},
+seriea: {0: []},
+laliga: {0: []},
+ucl:{0:[]},
+uel:{0:[]}
+};
+
+// URL parametresi
+const params=new URLSearchParams(window.location.search);
+const lig=params.get("lig");
+
+if(lig && ligler.hasOwnProperty(lig)){
+document.getElementById("anasayfa").style.display="none";
+document.getElementById("ligAlan").classList.remove("hidden");
+document.getElementById("ligBaslik").innerText=lig.toUpperCase();
+puanHesapla(lig);
+}
+
+// Süper Lig 1. hafta fikstürü HTML
+const superligFikstur = `
+<table class="fikstur-table">
+<tr><th>Ev Sahibi</th><th>Deplasman</th></tr>
+<tr><td>Alanyaspor</td><td>Trabzonspor</td></tr>
+<tr><td>Samsunspor</td><td>Antalyaspor</td></tr>
+<tr><td>Başakşehir</td><td>Rizespor</td></tr>
+<tr><td>Beşiktaş</td><td>Konyaspor</td></tr>
+<tr><td>Eyüpspor</td><td>Kocaelispor</td></tr>
+<tr><td>Karagümrük</td><td>Kasımpaşa</td></tr>
+<tr><td>Fenerbahçe</td><td>Kayserispor</td></tr>
+<tr><td>Galatasaray</td><td>Göztepe</td></tr>
+<tr><td>Gaziantep</td><td>Gençlerbirliği</td></tr>
+</table>
+`;
+
+// Fikstür butonu
+document.getElementById("fiksturBtn").addEventListener("click", ()=>{
+document.getElementById("puanTabloContainer").classList.add("hidden");
+let fiksturDiv = document.getElementById("fikstur");
+
+if(lig === "superlig"){
+fiksturDiv.innerHTML = superligFikstur;
+}else{
+fiksturDiv.innerHTML = "<p>Fikstür buraya eklenecek.</p>";
+}
+
+fiksturDiv.classList.remove("hidden");
+});
+
+// Puan durumu butonu
+document.getElementById("puanBtn").addEventListener("click", ()=>{
+document.getElementById("fikstur").classList.add("hidden");
+document.getElementById("puanTabloContainer").classList.remove("hidden");
+});
+
+// Puan hesaplama fonksiyonu (sıfır)
+function puanHesapla(lig){
+let tablo={};
+ligler[lig].forEach(t=>{
+tablo[t]={O:0,G:0,B:0,M:0,AG:0,YG:0,P:0};
+});
+
+let sirali=Object.entries(tablo).sort((a,b)=>
+b[1].P - a[1].P || 
+(b[1].AG-b[1].YG)-(a[1].AG-a[1].YG)
+);
+
+let html="";
+sirali.forEach((t,i)=>{
+let av=t[1].AG - t[1].YG;
+html+=`<tr>
+<td>${i+1}</td>
+<td>${t[0]}</td>
+<td>${t[1].O}</td>
+<td>${t[1].G}</td>
+<td>${t[1].B}</td>
+<td>${t[1].M}</td>
+<td>${t[1].AG}</td>
+<td>${t[1].YG}</td>
+<td>${av}</td>
+<td>${t[1].P}</td>
+</tr>`;
+});
+
+document.getElementById("puanTablo").innerHTML=html;
+}
+</script>
+
+</body>
+</html>
